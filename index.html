@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Khám phá cấu trúc nguyên tử 3D</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #071426;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  text-align: center;
+  padding: 24px 12px;
+  background: linear-gradient(120deg,#102c50,#173f65);
+}
+header h1 {
+  margin: 0;
+  font-size: 27px;
+}
+header p {
+  color: #b7d8ed;
+}
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 15px;
+}
+.viewer {
+  background: radial-gradient(circle,#173a5b,#071426 75%);
+  border: 1px solid #28577c;
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+}
+#atom {
+  width: 100%;
+  height: 480px;
+  display: block;
+}
+.hint {
+  text-align: center;
+  color: #9cc9e7;
+  font-size: 13px;
+  padding: 10px;
+}
+.legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 12px;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.controls,.content {
+  background: #10243b;
+  padding: 20px;
+  border-radius: 14px;
+  margin-top: 18px;
+  border: 1px solid #244766;
+}
+h2 {
+  color: #6dd7ff;
+}
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+  gap: 15px;
+}
+label {
+  display: block;
+  margin-bottom: 8px;
+}
+input[type=range] {
+  width: 100%;
+  accent-color: #38caff;
+}
+button {
+  background: #167eb2;
+  color: white;
+  border: 0;
+  padding: 10px 15px;
+  margin: 5px 4px 5px 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:hover {
+  background: #24a9dc;
+}
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  gap: 14px;
+}
+.info-card {
+  background: #183653;
+  border-radius: 12px;
+  padding: 16px;
+  border-left: 3px solid #42c9ff;
+}
+.info-card h3 {
+  color: #65d6ff;
+  margin-top: 0;
+}
+.info-card p {
+  line-height: 1.65;
+  color: #d5e7f5;
+}
+.formula {
+  background: #071b30;
+  padding: 13px;
+  border-radius: 8px;
+  color: #8fe5ff;
+  margin: 10px 0;
+  font-size: 17px;
+  text-align: center;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 15px 0;
+}
+.tab {
+  background: #24415c;
+}
+.tab.active {
+  background: #078dc2;
+}
+.section {
+  display: none;
+  line-height: 1.8;
+}
+.section.active {
+  display: block;
+}
+footer {
+  text-align: center;
+  color: #91aeca;
+  padding: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>⚛ KHÁM PHÁ CẤU TRÚC NGUYÊN TỬ</h1>
+  <p>Hành trình khám phá thế giới vi mô của vật chất</p>
+</header>
+
+<div class="container">
+
+  <div class="viewer">
+    <div id="atom"></div>
+    <div class="hint">
+      Kéo để xoay mô hình • Cuộn để phóng to / thu nhỏ
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#ff5252"></i>Proton (+)</span>
+      <span><i class="dot" style="background:#399cff"></i>Neutron (0)</span>
+      <span><i class="dot" style="background:#45edbd"></i>Electron (-)</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <h2>⚙ Thử nghiệm cấu tạo nguyên tử</h2>
+    <p>Thay đổi số lượng các hạt để quan sát sự thay đổi của nguyên tử.</p>
+
+    <div class="control-grid">
+      <div>
+        <label>Proton: <b id="pv">3</b></label>
+        <input id="protons" type="range" min="1" max="15" value="3">
+      </div>
+      <div>
+        <label>Neutron: <b id="nv">4</b></label>
+        <input id="neutrons" type="range" min="0" max="20" value="4">
+      </div>
+      <div>
+        <label>Electron: <b id="ev">3</b></label>
+        <input id="electrons" type="range" min="0" max="15" value="3">
+      </div>
+    </div>
+
+    <div class="formula" id="result">
+      Nguyên tử trung hòa điện
+    </div>
+    <p id="element"></p>
+    <p id="mass"></p>
+
+    <button onclick="resetAtom()">Đặt lại</button>
+    <button onclick="toggleRotation()">Dừng / Tiếp tục</button>
+  </div>
+
+  <div class="content">
+    <h2>📚 KIẾN THỨC VỀ CẤU TRÚC NGUYÊN TỬ</h2>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab(0,this)">1. Tổng quan</button>
+      <button class="tab" onclick="showTab(1,this)">2. Hạt cơ bản</button>
+      <button class="tab" onclick="showTab(2,this)">3. Hạt nhân</button>
+      <button class="tab" onclick="showTab(3,this)">4. Vỏ nguyên tử</button>
+      <button class="tab" onclick="showTab(4,this)">5. Kích thước</button>
+      <button class="tab" onclick="showTab(5,this)">6. Số khối</button>
+      <button class="tab" onclick="showTab(6,this)">7. Ion</button>
+      <button class="tab" onclick="showTab(7,this)">8. Đồng vị</button>
+      <button class="tab" onclick="showTab(8,this)">9. Mô hình hiện đại</button>
+    </div>
+
+    <div class="section active">
+      <h3>1. Khái quát về nguyên tử</h3>
+      <p>
+        Nguyên tử là hạt rất nhỏ, trung hòa về điện,
+        cấu tạo nên các nguyên tố hóa học.
+      </p>
+      <p>Nguyên tử gồm hai phần chính:</p>
+      <ul>
+        <li>Hạt nhân nằm ở trung tâm nguyên tử.</li>
+        <li>Vỏ nguyên tử gồm các electron chuyển động
+        trong vùng không gian xung quanh hạt nhân.</li>
+      </ul>
+      <p>
+        Hầu hết khối lượng nguyên tử tập trung ở hạt nhân.
+        Phần lớn thể tích nguyên tử là không gian electron
+        có thể xuất hiện.
+      </p>
+    </div>
+
+    <div class="section">
+      <h3>2. Các hạt cơ bản cấu tạo nguyên tử</h3>
+      <div class="info-grid">
+        <div class="info-card">
+          <h3>Proton (p)</h3>
+          <p>Điện tích: +1e</p>
+          <p>Khối lượng xấp xỉ 1 amu.</p>
+          <p>Nằm trong hạt nhân.</p>
+        </div>
+        <div class="info-card">
+          <h3>Neutron (n)</h3>
+          <p>Điện tích: 0</p>
+          <p>Khối lượng xấp xỉ 1 amu.</p>
+          <p>Nằm trong hạt nhân.</p>
+        </div>
+        <div class="info-card">
+          <h3>Electron (e)</h3>
+          <p>Điện tích: -1e</p>
+          <p>Khối lượng xấp xỉ 0,00055 amu.</p>
+          <p>Thuộc vỏ nguyên tử.</p>
+        </div>
+      </div>
+      <div class="formula">
+        1e = 1,602 × 10⁻¹⁹ C
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>3. Hạt nhân nguyên tử</h3>
+      <p>
+        Hạt nhân nằm ở tâm nguyên tử, được cấu tạo bởi
+        proton và neutron. Hai loại hạt này được gọi chung
+        là nucleon.
+      </p>
+      <ul>
+        <li>Proton quyết định điện tích hạt nhân.</li>
+        <li>Neutron góp phần tạo nên khối lượng hạt nhân
+        và ảnh hưởng đến độ bền của hạt nhân.</li>
+      </ul>
+      <div class="formula">
+        Điện tích hạt nhân = +Ze
+      </div>
+      <p>Trong đó Z là số proton của nguyên tử.</p>
+    </div>
+
+    <div class="section">
+      <h3>4. Vỏ nguyên tử</h3>
+      <p>
+        Vỏ nguyên tử gồm các electron phân bố trong những
+        lớp và phân lớp electron khác nhau.
+      </p>
+      <ul>
+        <li>Các lớp electron được ký hiệu K, L, M, N...</li>
+        <li>Mỗi lớp có mức năng lượng xác định.</li>
+        <li>Electron có bản chất lượng tử, không chuyển động
+        trên các đường tròn cố định như mô hình minh họa.</li>
+      </ul>
+      <div class="formula">
+        Số electron tối đa của lớp thứ n: 2n²
+      </div>
+      <p>
+        Ví dụ: lớp K có tối đa 2 electron, lớp L có tối đa
+        8 electron.
+      </p>
+    </div>
+
+    <div class="section">
+      <h3>5. Kích thước và khối lượng nguyên tử</h3>
+      <p>
+        Nguyên tử có kích thước rất nhỏ, thường có đường kính
+        vào khoảng 10⁻¹⁰ m.
+      </p>
+      <p>
+        Hạt nhân nhỏ hơn nguyên tử rất nhiều, có kích thước
+        vào khoảng 10⁻¹⁵ đến 10⁻¹⁴ m.
+      </p>
+      <p>
+        Đơn vị khối lượng nguyên tử là amu (u).
+      </p>
+      <div class="formula">
+        1 u ≈ 1,6605 × 10⁻²⁷ kg
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>6. Số hiệu nguyên tử và số khối</h3>
+      <p>
+        Số hiệu nguyên tử Z bằng số proton trong hạt nhân.
+        Với nguyên tử trung hòa, Z cũng bằng số electron.
+      </p>
+      <p>
+        Số khối A bằng tổng số proton và neutron.
+      </p>
+      <div class="formula">
+        A = Z + N
+      </div>
+      <p>
+        Trong đó:
+        Z là số proton;
+        N là số neutron;
+        A là số khối.
+      </p>
+      <p>
+        Kí hiệu nguyên tử thường được viết dưới dạng
+        <sup>A</sup><sub>Z</sub>X.
+      </p>
+    </div>
+
+    <div class="section">
+      <h3>7. Nguyên tử trung hòa và ion</h3>
+      <p>
+        Nguyên tử trung hòa điện khi số proton bằng số electron.
+      </p>
+      <p>
+        Ion là nguyên tử hoặc nhóm nguyên tử mang điện tích.
+      </p>
+      <ul>
+        <li>Ion dương (cation): hình thành khi nguyên tử
+        nhường electron.</li>
+        <li>Ion âm (anion): hình thành khi nguyên tử
+        nhận electron.</li>
+      </ul>
+      <div class="formula">
+        Điện tích ion = (số proton - số electron) × e
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>8. Đồng vị</h3>
+      <p>
+        Đồng vị là những nguyên tử có cùng số proton
+        nhưng khác số neutron, do đó khác số khối.
+      </p>
+      <p>
+        Ví dụ: Carbon có các đồng vị phổ biến là
+        Carbon-12 và Carbon-13.
+      </p>
+      <div class="formula">
+        C-12: 6 proton, 6 neutron
+        <br>
+        C-13: 6 proton, 7 neutron
+      </div>
+      <p>
+        Các đồng vị có cùng số hiệu nguyên tử nên thuộc
+        cùng một nguyên tố hóa học.
+      </p>
+    </div>
+
+    <div class="section">
+      <h3>9. Mô hình nguyên tử hiện đại</h3>
+      <p>
+        Theo mô hình nguyên tử hiện đại, electron không
+        chuyển động trên những quỹ đạo tròn cố định.
+      </p>
+      <p>
+        Electron tồn tại trong các orbital nguyên tử,
+        là vùng không gian quanh hạt nhân mà xác suất
+        tìm thấy electron tương đối lớn.
+      </p>
+      <ul>
+        <li>Orbital s có dạng hình cầu.</li>
+        <li>Orbital p có dạng hai thùy.</li>
+        <li>Electron có tính chất sóng và hạt.</li>
+        <li>Trạng thái electron được mô tả bằng các số lượng tử.</li>
+      </ul>
+      <p>
+        Mô hình 3D phía trên là mô hình trực quan hóa
+        đơn giản, không phải hình ảnh thực về quỹ đạo electron.
+      </p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  BÀI HỌC HÓA HỌC 10 • CẤU TRÚC NGUYÊN TỬ
+  <br>Khám phá thế giới vi mô của vật chất
+</footer>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+import { OrbitControls } from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const holder = document.getElementById('atom');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x071426);
+
+const camera = new THREE.PerspectiveCamera(
+  45, holder.clientWidth / holder.clientHeight, 0.1, 1000
+);
+camera.position.set(0, 4, 13);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: true
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(holder.clientWidth, holder.clientHeight);
+renderer.setClearColor(0x071426, 1);
+holder.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 5;
+controls.maxDistance = 25;
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+
+const light = new THREE.PointLight(0xffffff, 100);
+light.position.set(5, 8, 8);
+scene.add(light);
+
+const atom = new THREE.Group();
+scene.add(atom);
+
+const protonMat = new THREE.MeshStandardMaterial({
+  color: 0xff4141,
+  roughness: 0.3,
+  emissive: 0x501010
+});
+const neutronMat = new THREE.MeshStandardMaterial({
+  color: 0x2689ff,
+  roughness: 0.3,
+  emissive: 0x102b55
+});
+const electronMat = new THREE.MeshStandardMaterial({
+  color: 0x38ffd0,
+  emissive: 0x087e68,
+  emissiveIntensity: 1.2
+});
+
+const sphere = new THREE.SphereGeometry(0.22, 24, 24);
+const electronGeometry = new THREE.SphereGeometry(0.11, 20, 20);
+
+let electronGroups = [];
+let rotating = true;
+
+function clearAtom() {
+  while(atom.children.length) {
+    const obj = atom.children[0];
+    atom.remove(obj);
+  }
+  electronGroups = [];
+}
+
+function makeNucleus(p, n) {
+  const count = p+n;
+  const radius = Math.min(0.48 + count*0.045, 1.15);
+
+  for(let i=0; i<count; i++) {
+    const isProton = i < p;
+    const mesh = new THREE.Mesh(
+      sphere,
+      isProton ? protonMat : neutronMat
+    );
+
+    const r = radius * Math.cbrt(Math.random());
+    const theta = Math.random()*Math.PI*2;
+    const phi = Math.acos(2*Math.random()-1);
+
+    mesh.position.set(
+      r*Math.sin(phi)*Math.cos(theta),
+      r*Math.sin(phi)*Math.sin(theta),
+      r*Math.cos(phi)
+    );
+
+    atom.add(mesh);
+  }
+}
+
+function makeShells(e) {
+  const capacity = [2,8,18,32];
+  let remaining = e;
+
+  for(let i=0; i<capacity.length && remaining>0; i++) {
+    const count = Math.min(remaining,capacity[i]);
+    remaining -= count;
+
+    const group = new THREE.Group();
+    const radius = 2.0 + i*1.0;
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(radius,0.012,8,120),
+      new THREE.MeshBasicMaterial({
+        color: 0x347cae,
+        transparent: true,
+        opacity: 0.55
+      })
+    );
+    ring.rotation.x = Math.PI/2;
+    group.add(ring);
+
+    for(let j=0;j<count;j++) {
+      const electron = new THREE.Mesh(
+        electronGeometry,
+        electronMat
+      );
+
+      const angle = 2*Math.PI*j/count;
+      electron.position.set(
+        radius*Math.cos(angle),
+        0,
+        radius*Math.sin(angle)
+      );
+
+      group.add(electron);
+    }
+
+    group.rotation.x = i*0.55;
+    group.rotation.y = i*0.8;
+    atom.add(group);
+    electronGroups.push(group);
+  }
+}
+
+function updateAtom() {
+  const p = +document.getElementById('protons').value;
+  const n = +document.getElementById('neutrons').value;
+  const e = +document.getElementById('electrons').value;
+
+  document.getElementById('pv').textContent = p;
+  document.getElementById('nv').textContent = n;
+  document.getElementById('ev').textContent = e;
+
+  clearAtom();
+  makeNucleus(p,n);
+  makeShells(e);
+
+  const charge = p-e;
+  let state = charge === 0 ?
+    'Nguyên tử trung hòa điện' :
+    charge > 0 ? 'Ion dương: +' + charge :
+    'Ion âm: ' + charge;
+
+  document.getElementById('result').textContent = state;
+
+  const names = [
+    '','Hydrogen','Helium','Lithium','Beryllium',
+    'Boron','Carbon','Nitrogen','Oxygen','Fluorine',
+    'Neon','Sodium','Magnesium','Aluminium','Silicon',
+    'Phosphorus'
+  ];
+
+  document.getElementById('element').textContent =
+    'Nguyên tố: ' + names[p] +
+    ' | Số hiệu nguyên tử Z = ' + p;
+
+  document.getElementById('mass').textContent =
+    'Số khối A = ' + (p+n) +
+    ' | Số neutron N = ' + n;
+}
+
+window.resetAtom = function() {
+  document.getElementById('protons').value=3;
+  document.getElementById('neutrons').value=4;
+  document.getElementById('electrons').value=3;
+  updateAtom();
+};
+
+window.toggleRotation = function() {
+  rotating = !rotating;
+};
+
+['protons','neutrons','electrons'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',updateAtom);
+});
+
+updateAtom();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if(rotating) {
+    electronGroups.forEach((g,i)=>{
+      g.rotation.y += 0.005 + i*0.002;
+      g.rotation.z += 0.002;
+    });
+  }
+
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  const w=holder.clientWidth;
+  const h=holder.clientHeight;
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+});
+</script>
+
+<script>
+function showTab(index,button) {
+  document.querySelectorAll('.section').forEach((s,i)=>{
+    s.classList.toggle('active',i===index);
+  });
+  document.querySelectorAll('.tab').forEach(b=>{
+    b.classList.remove('active');
+  });
+  button.classList.add('active');
+}
+</script>
+
+</body>
+</html>
